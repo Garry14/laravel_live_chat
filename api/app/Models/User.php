@@ -3,20 +3,21 @@
 namespace App\Models;
 
 use App\Enums\UserStatus;
+use App\Models\Concerns\HasPublicId;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
-    use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
+    use HasApiTokens, HasFactory, HasPublicId, Notifiable, SoftDeletes;
 
     /**
-     * Kolom yang boleh diisi lewat mass assignment.
-     * public_id, status, last_seen_at sengaja TIDAK dimasukkan
+     * public_id, status, last_seen_at sengaja tidak fillable
      * supaya tidak bisa diatur dari request client.
      */
     protected $fillable = [
@@ -46,19 +47,20 @@ class User extends Authenticatable
         ];
     }
 
-    protected static function booted(): void
+    public function participations(): HasMany
     {
-        // ULID publik diisi otomatis dari aplikasi.
-        static::creating(function (User $user) {
-            $user->public_id ??= (string) Str::ulid();
-        });
+        return $this->hasMany(ConversationParticipant::class);
     }
 
-    /**
-     * Route model binding memakai public_id, bukan id internal.
-     */
-    public function getRouteKeyName(): string
+    public function conversations(): BelongsToMany
     {
-        return 'public_id';
+        return $this->belongsToMany(Conversation::class, 'conversation_participants')
+            ->withPivot(['role', 'joined_at', 'left_at', 'last_read_message_id', 'last_read_at', 'is_muted'])
+            ->withTimestamps();
+    }
+
+    public function devices(): HasMany
+    {
+        return $this->hasMany(Device::class);
     }
 }

@@ -11,15 +11,26 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class UserResource extends JsonResource
 {
+    protected bool $showEmail = false;
+
+    public function withEmail(): static
+    {
+        $this->showEmail = true;
+
+        return $this;
+    }
+
     public function toArray(Request $request): array
     {
-        $isSelf = $request->user()?->is($this->resource) || $this->resource->wasRecentlyCreated;
+        $showEmail = $this->showEmail
+            || $this->resource->wasRecentlyCreated
+            || $request->user()?->is($this->resource);
 
         return [
             'id' => $this->public_id,
             'name' => $this->name,
-            // Email hanya terlihat oleh pemilik akun (atau saat baru dibuat).
-            'email' => $this->when($isSelf, $this->email),
+            // Email hanya terlihat oleh pemilik akun.
+            'email' => $this->when($showEmail, $this->email),
             'avatar' => $this->avatar,
             'status' => $this->status?->value,
             'last_seen_at' => $this->last_seen_at?->toIso8601String(),

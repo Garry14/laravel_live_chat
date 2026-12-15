@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #0F766E;
+  --color-brand-dark: #115E59;
+  --color-brand-soft: #E6F2F1;
+  --color-surface: #F6F7F9;
+  --color-support: #C2410C;
+  --color-support-soft: #FFEDD5;
+
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), sans-serif;
+}
+
+body {
+  @apply bg-surface text-gray-900 font-sans;
+}

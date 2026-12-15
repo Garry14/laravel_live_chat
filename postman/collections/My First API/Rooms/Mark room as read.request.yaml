@@ -1,0 +1,21 @@
+$kind: http-request
+method: POST
+url: "{{api_url}}/rooms/:room/read"
+order: 5000
+pathVariables:
+  - key: "room"
+    value: "{{room_id}}"
+body:
+  type: json
+  content: |-
+    {
+      "message_id": "{{message_id}}"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status is 200 or 204", function () {
+        pm.expect(pm.response.code).to.be.oneOf([200, 204]);
+      });
+examples: "./.resources/Mark room as read.resources/examples/"

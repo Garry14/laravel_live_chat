@@ -1,0 +1,23 @@
+$kind: http-request
+method: POST
+url: "{{api_url}}/users"
+order: 1000
+body:
+  type: json
+  content: |-
+    {
+      "name": "Budi",
+      "email": "budi@example.com",
+      "password": "rahasia123",
+      "password_confirmation": "rahasia123"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status is 200 or 201", function () {
+        pm.expect(pm.response.code).to.be.oneOf([200, 201]);
+      });
+examples: "./.resources/Register.resources/examples/"

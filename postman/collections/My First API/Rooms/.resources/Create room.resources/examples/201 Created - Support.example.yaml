@@ -1,0 +1,45 @@
+$kind: http-example
+name: "201 Created - Support"
+order: 4000
+request:
+  url: "{{api_url}}/rooms"
+  method: POST
+  body:
+    type: json
+    content: |-
+      {
+        "type": "support",
+        "name": "Masalah pembayaran"
+      }
+response:
+  statusCode: 201
+  statusText: "Created"
+  headers:
+    - key: Content-Type
+      value: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "data": {
+          "id": "01JFA8Z3K5M7Q9R2T4V6X8Y0EF",
+          "type": "support",
+          "name": "Masalah pembayaran",
+          "description": null,
+          "status": "active",
+          "participants": [
+            {
+              "user": {
+                "id": "01JFA8Z3K5M7Q9R2T4V6X8Y0AB",
+                "name": "Budi",
+                "avatar": null
+              },
+              "role": "member"
+            }
+          ],
+          "last_message": null,
+          "last_message_at": null,
+          "unread_count": 0,
+          "created_at": "2026-12-15T07:00:00+00:00"
+        }
+      }

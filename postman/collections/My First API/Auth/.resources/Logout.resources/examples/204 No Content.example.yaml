@@ -1,0 +1,15 @@
+$kind: http-example
+name: "204 No Content"
+order: 1000
+request:
+  url: "{{api_url}}/auth/logout"
+  method: POST
+response:
+  statusCode: 204
+  statusText: "No Content"
+  headers:
+    - key: Content-Type
+      value: application/json
+  body:
+    type: text
+    content: ''

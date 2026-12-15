@@ -1,0 +1,32 @@
+$kind: http-example
+name: "422 Unprocessable Content - Email taken"
+order: 2000
+request:
+  url: "{{api_url}}/users"
+  method: POST
+  body:
+    type: json
+    content: |-
+      {
+        "name": "Budi",
+        "email": "budi@example.com",
+        "password": "rahasia123",
+        "password_confirmation": "rahasia123"
+      }
+response:
+  statusCode: 422
+  statusText: "Unprocessable Content"
+  headers:
+    - key: Content-Type
+      value: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "message": "The given data was invalid.",
+        "errors": {
+          "email": [
+            "The email has already been taken."
+          ]
+        }
+      }

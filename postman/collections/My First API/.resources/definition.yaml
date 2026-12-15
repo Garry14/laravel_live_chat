@@ -1,2 +1,7 @@
 $kind: collection
 name: My First API
+description: Live Chat API (Laravel 11, /api/v1). Run Auth > Login first. It stores the token in the environment and every other request sends it as a Bearer token.
+auth:
+  type: bearer
+  credentials:
+    token: '{{token}}'

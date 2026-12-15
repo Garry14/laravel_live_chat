@@ -1,0 +1,26 @@
+$kind: http-request
+method: POST
+url: "{{api_url}}/messages"
+order: 1000
+body:
+  type: json
+  content: |-
+    {
+      "room_id": "{{room_id}}",
+      "body": "Halo!",
+      "client_message_id": "8f14e45f-ea6e-4c1b-9b5a-0d1f2e3a4b5c",
+      "reply_to_id": null
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const json = pm.response.json();
+      if (json.data && json.data.id) {
+        pm.environment.set("message_id", json.data.id);
+      }
+      
+      pm.test("Status is 200 or 201", function () {
+        pm.expect(pm.response.code).to.be.oneOf([200, 201]);
+      });
+examples: "./.resources/Send message.resources/examples/"

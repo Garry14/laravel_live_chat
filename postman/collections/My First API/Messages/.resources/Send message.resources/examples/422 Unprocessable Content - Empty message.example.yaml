@@ -1,0 +1,29 @@
+$kind: http-example
+name: "422 Unprocessable Content - Empty message"
+order: 3000
+request:
+  url: "{{api_url}}/messages"
+  method: POST
+  body:
+    type: json
+    content: |-
+      {
+        "room_id": "01JFA8Z3K5M7Q9R2T4V6X8Y0EF"
+      }
+response:
+  statusCode: 422
+  statusText: "Unprocessable Content"
+  headers:
+    - key: Content-Type
+      value: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "message": "The given data was invalid.",
+        "errors": {
+          "body": [
+            "The body field is required when attachments is not present."
+          ]
+        }
+      }

@@ -1,0 +1,30 @@
+$kind: http-example
+name: "422 Unprocessable Content - Direct needs exactly 1 user"
+order: 5000
+request:
+  url: "{{api_url}}/rooms"
+  method: POST
+  body:
+    type: json
+    content: |-
+      {
+        "type": "direct",
+        "participant_ids": []
+      }
+response:
+  statusCode: 422
+  statusText: "Unprocessable Content"
+  headers:
+    - key: Content-Type
+      value: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "message": "The given data was invalid.",
+        "errors": {
+          "participant_ids": [
+            "Room direct harus berisi tepat 1 user lain."
+          ]
+        }
+      }

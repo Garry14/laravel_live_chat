@@ -1,0 +1,26 @@
+$kind: http-request
+method: POST
+url: "{{api_url}}/rooms"
+order: 2000
+body:
+  type: json
+  content: |-
+    {
+      "type": "direct",
+      "participant_ids": [
+        "{{user_id}}"
+      ]
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const json = pm.response.json();
+      if (json.data && json.data.id) {
+        pm.environment.set("room_id", json.data.id);
+      }
+      
+      pm.test("Status is 200 or 201", function () {
+        pm.expect(pm.response.code).to.be.oneOf([200, 201]);
+      });
+examples: "./.resources/Create room.resources/examples/"

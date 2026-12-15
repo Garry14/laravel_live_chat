@@ -1,0 +1,20 @@
+$kind: http-request
+method: GET
+url: "{{api_url}}/rooms?per_page=15"
+order: 1000
+queryParams:
+  - key: "per_page"
+    value: "15"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const rooms = pm.response.json().data || [];
+      if (rooms.length) {
+        pm.environment.set("room_id", rooms[0].id);
+      }
+      
+      pm.test("Status is 200", function () {
+        pm.expect(pm.response.code).to.be.oneOf([200]);
+      });
+examples: "./.resources/List rooms.resources/examples/"

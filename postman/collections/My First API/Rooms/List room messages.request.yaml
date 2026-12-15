@@ -1,0 +1,23 @@
+$kind: http-request
+method: GET
+url: "{{api_url}}/rooms/:room/messages?per_page=30"
+order: 4000
+queryParams:
+  - key: "per_page"
+    value: "30"
+pathVariables:
+  - key: "room"
+    value: "{{room_id}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const msgs = pm.response.json().data || [];
+      if (msgs.length) {
+        pm.environment.set("message_id", msgs[0].id);
+      }
+      
+      pm.test("Status is 200", function () {
+        pm.expect(pm.response.code).to.be.oneOf([200]);
+      });
+examples: "./.resources/List room messages.resources/examples/"

@@ -1,0 +1,35 @@
+$kind: http-example
+name: "201 Created"
+order: 1000
+request:
+  url: "{{api_url}}/users"
+  method: POST
+  body:
+    type: json
+    content: |-
+      {
+        "name": "Budi",
+        "email": "budi@example.com",
+        "password": "rahasia123",
+        "password_confirmation": "rahasia123"
+      }
+response:
+  statusCode: 201
+  statusText: "Created"
+  headers:
+    - key: Content-Type
+      value: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "data": {
+          "id": "01JFA8Z3K5M7Q9R2T4V6X8Y0AB",
+          "name": "Budi",
+          "email": "budi@example.com",
+          "avatar": null,
+          "status": "active",
+          "last_seen_at": "2026-12-15T07:00:00+00:00",
+          "created_at": "2026-12-01T08:30:00+00:00"
+        }
+      }

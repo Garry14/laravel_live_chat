@@ -1,0 +1,18 @@
+$kind: http-example
+name: "403 Forbidden"
+order: 2000
+request:
+  url: "{{api_url}}/rooms/:room/messages?per_page=30&cursor="
+  method: GET
+response:
+  statusCode: 403
+  statusText: "Forbidden"
+  headers:
+    - key: Content-Type
+      value: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "message": "This action is unauthorized."
+      }

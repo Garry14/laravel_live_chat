@@ -1,0 +1,30 @@
+$kind: http-example
+name: "422 Unprocessable Content - Missing device_name"
+order: 3000
+request:
+  url: "{{api_url}}/auth/login"
+  method: POST
+  body:
+    type: json
+    content: |-
+      {
+        "email": "budi@example.com",
+        "password": "rahasia123"
+      }
+response:
+  statusCode: 422
+  statusText: "Unprocessable Content"
+  headers:
+    - key: Content-Type
+      value: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "message": "The given data was invalid.",
+        "errors": {
+          "device_name": [
+            "device_name wajib diisi untuk login berbasis token."
+          ]
+        }
+      }

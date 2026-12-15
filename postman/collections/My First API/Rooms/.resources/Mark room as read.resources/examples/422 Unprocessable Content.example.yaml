@@ -1,0 +1,27 @@
+$kind: http-example
+name: "422 Unprocessable Content"
+order: 2000
+request:
+  url: "{{api_url}}/rooms/:room/read"
+  method: POST
+  body:
+    type: json
+    content: |-
+      {}
+response:
+  statusCode: 422
+  statusText: "Unprocessable Content"
+  headers:
+    - key: Content-Type
+      value: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "message": "The given data was invalid.",
+        "errors": {
+          "message_id": [
+            "The message id field is required."
+          ]
+        }
+      }

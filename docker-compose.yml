@@ -17,7 +17,7 @@ services:
     image: mysql:8.0
     command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
     environment:
-      MYSQL_DATABASE: laravel_live_chat
+      MYSQL_DATABASE: garry_live_chat
       MYSQL_USER: live_chat
       MYSQL_PASSWORD: live_chat_secret
       MYSQL_ROOT_PASSWORD: root_secret

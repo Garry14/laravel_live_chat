@@ -2,22 +2,24 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Seed the application's database.
+     * Jalankan pada database kosong: php artisan migrate:fresh --seed
+     * outbox_events sengaja tidak di-seed (diisi oleh aplikasi saat kirim pesan).
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        $this->call([
+            UserSeeder::class,
+            ConversationSeeder::class,
+            ConversationParticipantSeeder::class,
+            MessageSeeder::class,
+            MessageReadSeeder::class,
+            MessageAttachmentSeeder::class,
+            DeviceSeeder::class,
         ]);
     }
 }

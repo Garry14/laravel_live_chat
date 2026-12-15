@@ -71,7 +71,11 @@ class AuthController extends Controller
         ]);
         $device->forceFill(['last_active_at' => now()])->save();
 
-        $token = $user->createToken($data['device_name'])->plainTextToken;
+        $minutes = config('sanctum.expiration');
+        $expiresAt = $minutes ? now()->addMinutes((int) $minutes) : null;
+
+        $token = $user->createToken($data['device_name'], ['*'], $expiresAt)->plainTextToken;
+
 
         return response()->json([
             'data' => [
@@ -79,6 +83,7 @@ class AuthController extends Controller
                 'device' => new DeviceResource($device),
                 'token' => $token,
                 'token_type' => 'Bearer',
+                'expires_at' => $expiresAt?->toIso8601String(),
             ],
         ]);
     }

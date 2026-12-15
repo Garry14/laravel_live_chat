@@ -10,3 +10,5 @@ Artisan::command('inspire', function () {
 
 // Jaring pengaman outbox: publish ulang event yang gagal/tertunda.
 Schedule::command('outbox:publish')->everyMinute()->withoutOverlapping();
+
+Schedule::command('sanctum:prune-expired --hours=24')->daily();

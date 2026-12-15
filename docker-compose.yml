@@ -5,6 +5,8 @@ x-php: &php
   build: ./docker/php
   image: laravel-live-chat-php
   working_dir: /var/www/html
+  environment:
+    REVERB_HOST: reverb
   volumes:
     - ./api:/var/www/html
   depends_on:

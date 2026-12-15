@@ -1,0 +1,14 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/get?hello=world'
+order: 1000
+queryParams:
+  - key: hello
+    value: world
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status is 200", function () {
+        pm.response.to.have.status(200);
+      });

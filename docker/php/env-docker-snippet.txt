@@ -1,0 +1,29 @@
+# ==== Ganti baris-baris ini di api/.env saat memakai Docker ====
+
+APP_URL=http://localhost:8000
+FRONTEND_URL=http://localhost:3000
+
+DB_CONNECTION=mysql
+DB_HOST=mysql
+DB_PORT=3306
+DB_DATABASE=laravel_live_chat
+DB_USERNAME=live_chat
+DB_PASSWORD=live_chat_secret
+
+SESSION_DRIVER=database
+SESSION_DOMAIN=localhost
+SANCTUM_STATEFUL_DOMAINS=localhost:3000,127.0.0.1:3000
+
+QUEUE_CONNECTION=database
+BROADCAST_CONNECTION=reverb
+
+# Reverb: server mendengar di dalam container
+REVERB_SERVER_HOST=0.0.0.0
+REVERB_SERVER_PORT=8080
+# Laravel (app/queue) mengirim event ke service "reverb" lewat jaringan Docker
+REVERB_HOST=reverb
+REVERB_PORT=8080
+REVERB_SCHEME=http
+# REVERB_APP_ID, REVERB_APP_KEY, REVERB_APP_SECRET: biarkan nilai dari install:broadcasting
+
+# Catatan: frontend Next.js (di browser) tetap terhubung ke ws://localhost:8080

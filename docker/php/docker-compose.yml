@@ -1,0 +1,58 @@
+name: laravel-live-chat
+
+# Konfigurasi bersama untuk semua service PHP
+x-php: &php
+  build: ./docker/php
+  image: laravel-live-chat-php
+  working_dir: /var/www/html
+  volumes:
+    - ./api:/var/www/html
+  depends_on:
+    mysql:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  mysql:
+    image: mysql:8.0
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_DATABASE: laravel_live_chat
+      MYSQL_USER: live_chat
+      MYSQL_PASSWORD: live_chat_secret
+      MYSQL_ROOT_PASSWORD: root_secret
+    ports:
+      - "3307:3306"   # 3307 di komputer Anda, supaya tidak bentrok dengan MySQL XAMPP
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot_secret"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  app:
+    <<: *php
+    command: php artisan serve --host=0.0.0.0 --port=8000
+    environment:
+      PHP_CLI_SERVER_WORKERS: 4
+    ports:
+      - "8000:8000"
+
+  queue:
+    <<: *php
+    command: php artisan queue:work --sleep=1
+
+  reverb:
+    <<: *php
+    command: php artisan reverb:start --host=0.0.0.0 --port=8080 --debug
+    ports:
+      - "8080:8080"
+
+  scheduler:
+    <<: *php
+    command: php artisan schedule:work
+
+volumes:
+  mysql-data:

@@ -1,0 +1,5 @@
+name: Dev
+values:
+  - key: base_url
+    value: 'https://postman-echo.com'
+    enabled: true

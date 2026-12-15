@@ -1,5 +1,5 @@
 # Image PHP untuk Laravel 11 (dipakai oleh app, queue, reverb, scheduler)
-FROM php:8.3-cli
+FROM php:8.4-cli
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git unzip libzip-dev libicu-dev \

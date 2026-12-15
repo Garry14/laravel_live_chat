@@ -6,8 +6,8 @@ body:
   type: json
   content: |-
     {
-      "email": "{{login_email}}",
-      "password": "{{login_password}}",
+      "email": "budi@example.test",
+      "password": "password",
       "device_name": "postman",
       "device_type": "web"
     }
@@ -15,14 +15,14 @@ auth:
   type: noauth
 scripts:
   - type: afterResponse
-    language: text/javascript
     code: |-
       const json = pm.response.json();
       if (pm.response.code === 200 && json.data && json.data.token) {
         pm.environment.set("token", json.data.token);
       }
-      
+
       pm.test("Status is 200", function () {
         pm.expect(pm.response.code).to.be.oneOf([200]);
       });
-examples: "./.resources/Login.resources/examples/"
+    language: text/javascript
+examples: ./.resources/Login.resources/examples/

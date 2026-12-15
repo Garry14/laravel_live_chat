@@ -2,30 +2,19 @@ name: Dev
 values:
   - key: base_url
     value: 'https://postman-echo.com'
-    enabled: true
   - key: api_url
     value: 'http://127.0.0.1:8000/api/v1'
-    enabled: true
   - key: login_email
     value: budi@example.com
-    enabled: true
   - key: login_password
     value: ''
-    type: secret
-    enabled: true
   - key: token
     value: ''
-    type: secret
-    enabled: true
   - key: user_id
     value: ''
-    enabled: true
   - key: room_id
     value: ''
-    enabled: true
   - key: message_id
     value: ''
-    enabled: true
   - key: attachment_id
     value: ''
-    enabled: true

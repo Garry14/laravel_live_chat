@@ -1,4 +1,4 @@
-import { Avatar, AvatarBadge, AvatarFallback, AvatarImage } from '@/components/ui/Avatar';
+import { Avatar, AvatarBadge, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { avatarBg, type AvatarColor } from '@/lib/avatar';
 import { cn } from '@/lib/utils';
 

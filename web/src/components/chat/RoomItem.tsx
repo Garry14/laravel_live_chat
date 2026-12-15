@@ -1,4 +1,4 @@
-import { Badge } from '@/components/ui/Badge';
+import { Badge } from '@/components/ui/badge';
 import { avatarColor } from '@/lib/avatar';
 import { cn } from '@/lib/utils';
 import type { RoomSummary } from '@/types/chat';

@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-import { Input } from './Input';
+import { Input } from './input';
 import { Label } from './Label';
 
 type TextFieldProps = Omit<ComponentProps<'input'>, 'id'> & {

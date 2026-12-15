@@ -1,4 +1,4 @@
-import { Badge } from '@/components/ui/Badge';
+import { Badge } from '@/components/ui/badge';
 
 /** Jumlah belum dibaca; tidak tampil kalau 0, "99+" kalau lebih dari 99. */
 export function UnreadBadge({ count }: { count: number }) {

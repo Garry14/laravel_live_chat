@@ -1,45 +1,50 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Button } from '@/components/ui/Button';
+import { Controller, useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { Label } from '@/components/ui/Label';
 import { TextField } from '@/components/ui/TextField';
 import { TextLink } from '@/components/ui/TextLink';
-import { apiFetch, ensureCsrf } from '@/lib/api/client';
+import { useLogin } from '@/features/auth/hooks';
+import { HOME_PATH } from '@/features/auth/guards';
+import { loginSchema, type LoginValues } from '@/features/auth/schemas';
+import { ApiError } from '@/lib/api/client';
 
 export function LoginForm() {
   const router = useRouter();
-  const [error, setError] = useState<string>();
-  const [pending, setPending] = useState(false);
+  const login = useLogin();
+  const [formError, setFormError] = useState<string>();
 
-  async function onSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = new FormData(e.currentTarget);
-    const email = String(form.get('email') ?? '');
-    const password = String(form.get('password') ?? '');
+  const {
+    register,
+    control,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { email: '', password: '', remember: true },
+  });
 
-    if (!email.includes('@') || password.length < 8) {
-      setError('Email atau password salah.');
-      return;
-    }
-
-    setPending(true);
-    setError(undefined);
+  const onSubmit = handleSubmit(async (values) => {
+    setFormError(undefined);
     try {
-      await ensureCsrf();
-      await apiFetch('/api/v1/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({ email, password, remember: form.get('remember') === 'on' }),
-      });
-      router.replace('/chat');
-    } catch {
-      setError('Email atau password salah.');
-    } finally {
-      setPending(false);
+      await login.mutateAsync(values);
+      router.replace(HOME_PATH);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 422) {
+        const msg = err.firstFieldError('email');
+        setFormError(msg === 'Akun ini tidak aktif.' ? msg : 'Email atau password salah.');
+      } else {
+        setFormError(err instanceof Error ? err.message : 'Gagal masuk. Coba lagi.');
+      }
     }
-  }
+  });
+
+  const pending = isSubmitting || login.isPending;
 
   return (
     <form
@@ -54,36 +59,45 @@ export function LoginForm() {
 
       <TextField
         id="email"
-        name="email"
         type="email"
         label="Email"
         autoComplete="email"
         placeholder="nama@contoh.com"
-        required
-        aria-invalid={error ? true : undefined}
+        error={errors.email?.message}
+        aria-invalid={errors.email || formError ? true : undefined}
+        {...register('email')}
       />
 
       <TextField
         id="password"
-        name="password"
         type="password"
         label="Password"
         autoComplete="current-password"
         placeholder="Minimal 8 karakter"
-        minLength={8}
-        required
-        error={error}
+        error={errors.password?.message ?? formError}
         labelAction={
           <TextLink href="/forgot-password" className="text-[13px]">
             Lupa password?
           </TextLink>
         }
+        {...register('password')}
       />
 
-      <Label className="font-normal text-foreground-2">
-        <Checkbox name="remember" />
-        Ingat saya
-      </Label>
+      <Controller
+        control={control}
+        name="remember"
+        render={({ field }) => (
+          <Label className="font-normal text-foreground-2">
+            <Checkbox
+              name={field.name}
+              checked={field.value}
+              onCheckedChange={(v) => field.onChange(v === true)}
+              inputRef={field.ref}
+            />
+            Ingat saya
+          </Label>
+        )}
+      />
 
       <Button type="submit" size="lg" className="w-full" disabled={pending}>
         {pending ? 'Memproses…' : 'Masuk'}

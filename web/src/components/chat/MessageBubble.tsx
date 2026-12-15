@@ -13,9 +13,17 @@ type MessageBubbleProps = {
   /** Isi pesan yang dibalas */
   replyTo?: string;
   file?: ChatFile;
+  /** Beberapa lampiran sekaligus */
+  files?: ChatFile[];
+  /** Konten media (mis. gambar) di atas bubble teks */
+  media?: ReactNode;
   time: string;
   /** Status baca, mis. "Dibaca", "Terkirim" (hanya pesan saya) */
   status?: string;
+  /** Tampilan status gagal (merah) */
+  failed?: boolean;
+  /** Aksi kecil di baris waktu, mis. tombol "Balas" (muncul saat hover/focus) */
+  actions?: ReactNode;
   children?: ReactNode;
 };
 
@@ -25,17 +33,28 @@ export function MessageBubble({
   authorColor = 'ink',
   replyTo,
   file,
+  files,
+  media,
   time,
   status,
+  failed,
+  actions,
   children,
 }: MessageBubbleProps) {
+  const allFiles = [...(file ? [file] : []), ...(files ?? [])];
+  const hasText = children !== undefined && children !== null && children !== '';
+
   return (
-    <div className={cn('flex max-w-[min(520px,78%)] flex-col gap-1', mine ? 'items-end self-end' : 'self-start')}>
+    <div className={cn('group/msg flex max-w-[min(520px,78%)] flex-col gap-1', mine ? 'items-end self-end' : 'self-start')}>
       {!mine && author && <span className={cn('text-xs font-semibold', avatarText[authorColor])}>{author}</span>}
 
-      {file && <FileCard file={file} />}
+      {media}
 
-      {children && (
+      {allFiles.map((f, i) => (
+        <FileCard key={`${f.name}-${i}`} file={f} />
+      ))}
+
+      {(hasText || (replyTo && allFiles.length === 0 && !media)) && (
         <div
           className={cn(
             'px-3 py-[9px] leading-[1.45] whitespace-pre-wrap [overflow-wrap:anywhere]',
@@ -45,15 +64,34 @@ export function MessageBubble({
           )}
         >
           {replyTo && (
-            <div className="mb-1.5 rounded-md bg-muted px-2 py-1.5 text-xs text-muted-foreground">Membalas: {replyTo}</div>
+            <div
+              className={cn(
+                'mb-1.5 rounded-md px-2 py-1.5 text-xs',
+                mine ? 'bg-primary-hover text-primary-ink-soft' : 'bg-muted text-muted-foreground',
+              )}
+            >
+              Membalas: {replyTo}
+            </div>
           )}
           {children}
         </div>
       )}
 
-      <span className="text-[11px] text-subtle-foreground">
-        {time}
-        {mine && status ? ` · ${status}` : ''}
+      <span className={cn('flex items-center gap-1.5 text-[11px] text-subtle-foreground', mine && 'flex-row-reverse')}>
+        <span className={cn(failed && 'text-destructive')}>
+          {time}
+          {mine && status ? ` · ${status}` : ''}
+        </span>
+        {actions && (
+          <span
+            className={cn(
+              'flex items-center gap-1.5 transition-opacity',
+              failed ? 'opacity-100' : 'opacity-0 group-focus-within/msg:opacity-100 group-hover/msg:opacity-100',
+            )}
+          >
+            {actions}
+          </span>
+        )}
       </span>
     </div>
   );

@@ -1,61 +1,136 @@
 'use client';
 
-/* Contoh perakitan semua komponen chat dengan data contoh.
-   Nanti ganti ROOMS dengan GET /api/v1/rooms dan pesan dengan
-   GET /api/v1/rooms/{room}/messages (TanStack Query). */
+/* Workspace chat: sidebar daftar room + thread percakapan aktif.
+   Data: GET /api/v1/rooms dan GET /api/v1/rooms/{room}/messages (TanStack Query),
+   diperbarui realtime lewat Reverb (features/realtime). */
 
-import { useState } from 'react';
-import { ArrowRight, Info, Paperclip, Plus, Search } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
+import { useEffect, useMemo, useState } from 'react';
+import { MessagesSquare, Plus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/Icon';
-import { Input } from '@/components/ui/Input';
-import type { RoomSummary, RoomType } from '@/types/chat';
-import { avatarColor } from '@/lib/avatar';
-import { ChatAvatar } from './ChatAvatar';
-import { DateSeparator } from './DateSeparator';
+import { Input } from '@/components/ui/input';
+import { useMe } from '@/features/auth/hooks';
+import { useRealtimeSync, useTypingPruner } from '@/features/realtime/hooks';
+import { roomMatches, toRoomSummary } from '@/features/rooms/display';
+import { useRooms } from '@/features/rooms/queries';
+import { cn } from '@/lib/utils';
+import { useChatStore, type RoomFilter } from '@/stores/chat';
+import type { RoomType } from '@/types/api';
 import { FilterTabs, type FilterOption } from './FilterTabs';
-import { MessageBubble } from './MessageBubble';
+import { NewRoomDialog } from './NewRoomDialog';
 import { RoomItem } from './RoomItem';
+import { Thread } from './Thread';
 
-type Filter = 'all' | RoomType;
-
-const FILTERS: FilterOption<Filter>[] = [
+const FILTERS: FilterOption<RoomFilter>[] = [
   { value: 'all', label: 'Semua' },
   { value: 'direct', label: 'Personal' },
   { value: 'group', label: 'Grup' },
   { value: 'support', label: 'Support' },
 ];
 
-const ROOMS: RoomSummary[] = [
-  { id: 'r1', type: 'direct', name: 'Sari Wulandari', initials: 'SW', online: true, time: '10:42', unread: 0, last: 'Sudah kuterima, makasih.' },
-  { id: 'r2', type: 'group', name: 'Tim Produk', initials: 'TP', time: '10:15', unread: 3, last: 'Dimas: Rilis v1.2 jadi hari Jumat?' },
-  { id: 'r3', type: 'support', name: 'Masalah pembayaran', initials: 'MP', time: '09:58', unread: 1, last: 'Agen: Kami sedang cek transaksinya.' },
-];
+type ChatWorkspaceProps = {
+  /** "support" = hanya room support (halaman /support). */
+  mode?: 'all' | 'support';
+};
 
-export function ChatWorkspace() {
-  const [filter, setFilter] = useState<Filter>('all');
-  const [search, setSearch] = useState('');
-  const [activeId, setActiveId] = useState('r1');
+function useIsDesktop() {
+  const [desktop, setDesktop] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)');
+    const update = () => setDesktop(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+  return desktop;
+}
 
-  const q = search.toLowerCase();
-  const rooms = ROOMS.filter(
-    (r) => (filter === 'all' || r.type === filter) && (!q || r.name.toLowerCase().includes(q) || r.last.toLowerCase().includes(q)),
+function RoomListSkeleton() {
+  return (
+    <ul className="flex flex-col gap-1 px-2" aria-label="Memuat percakapan">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <li key={i} className="flex items-center gap-3 p-2.5">
+          <span className="size-[42px] shrink-0 animate-pulse rounded-full bg-muted" />
+          <span className="flex flex-1 flex-col gap-2">
+            <span className="h-3 w-2/3 animate-pulse rounded bg-muted" />
+            <span className="h-3 w-5/6 animate-pulse rounded bg-muted" />
+          </span>
+        </li>
+      ))}
+    </ul>
   );
-  const active = ROOMS.find((r) => r.id === activeId) ?? ROOMS[0];
+}
+
+export function ChatWorkspace({ mode = 'all' }: ChatWorkspaceProps) {
+  const { data: me } = useMe();
+  const { data: rooms, isPending, isError, error, refetch } = useRooms();
+
+  const activeRoomId = useChatStore((s) => s.activeRoomId);
+  const setActiveRoom = useChatStore((s) => s.setActiveRoom);
+  const storeFilter = useChatStore((s) => s.filter);
+  const setFilter = useChatStore((s) => s.setFilter);
+  const search = useChatStore((s) => s.search);
+  const setSearch = useChatStore((s) => s.setSearch);
+
+  const [newOpen, setNewOpen] = useState(false);
+  const isDesktop = useIsDesktop();
+
+  const filter: RoomFilter = mode === 'support' ? 'support' : storeFilter;
+  const meId = me?.id;
+
+  // Realtime untuk semua room milik user (agar daftar & unread ikut ter-update).
+  const allRoomIds = useMemo(() => (rooms ?? []).map((r) => r.id), [rooms]);
+  useRealtimeSync(meId, allRoomIds);
+  useTypingPruner();
+
+  const visible = useMemo(() => {
+    const q = search.trim();
+    return (rooms ?? [])
+      .filter((r) => filter === 'all' || r.type === filter)
+      .map((r) => ({ room: r, summary: toRoomSummary(r, meId) }))
+      .filter(({ room, summary }) => roomMatches(room, summary, q));
+  }, [rooms, filter, search, meId]);
+
+  const scoped = useMemo(
+    () => (rooms ?? []).filter((r) => filter === 'all' || r.type === filter),
+    [rooms, filter],
+  );
+  const active = scoped.find((r) => r.id === activeRoomId) ?? null;
+
+  // Di desktop, buka room pertama kalau belum ada yang dipilih (seperti desain).
+  useEffect(() => {
+    if (!isDesktop || !rooms) return;
+    if (!active && scoped.length > 0) setActiveRoom(scoped[0].id);
+  }, [isDesktop, rooms, active, scoped, setActiveRoom]);
+
+  const types: RoomType[] = mode === 'support' ? ['support'] : ['direct', 'group', 'support'];
 
   return (
-    <div className="flex min-h-0 flex-1 flex-wrap overflow-auto">
+    <div className="flex min-h-0 flex-1 overflow-hidden">
       {/* ---------- Sidebar ---------- */}
-      <aside className="flex h-full min-h-0 max-w-[360px] min-w-0 flex-[1_1_340px] flex-col border-r border-border bg-background">
+      <aside
+        className={cn(
+          'h-full min-h-0 w-full min-w-0 flex-col border-r border-border bg-background md:flex md:w-[340px] md:shrink-0 lg:w-[360px]',
+          active ? 'hidden' : 'flex',
+        )}
+      >
         <div className="flex items-center justify-between px-4 pt-[18px] pb-3">
-          <h1 className="font-display text-xl font-semibold">Percakapan</h1>
-          <Button variant="outline" size="icon-sm" aria-label="Buat room baru">
+          <h1 className="font-display text-xl font-semibold">{mode === 'support' ? 'Support' : 'Percakapan'}</h1>
+          <Button
+            variant="outline"
+            size="icon-sm"
+            aria-label={mode === 'support' ? 'Buat tiket support' : 'Buat room baru'}
+            onClick={() => setNewOpen(true)}
+            disabled={!meId}
+          >
             <Icon icon={Plus} />
           </Button>
         </div>
 
         <div className="px-4 pb-2.5">
-          <label htmlFor="room-search" className="sr-only">Cari percakapan</label>
+          <label htmlFor="room-search" className="sr-only">
+            Cari percakapan
+          </label>
           <Input
             id="room-search"
             variant="search"
@@ -65,57 +140,73 @@ export function ChatWorkspace() {
           />
         </div>
 
-        <FilterTabs options={FILTERS} value={filter} onChange={setFilter} className="px-4 pb-3" />
+        {mode !== 'support' && <FilterTabs options={FILTERS} value={filter} onChange={setFilter} className="px-4 pb-3" />}
 
-        <ul className="min-h-0 flex-1 overflow-auto px-2 pb-3">
-          {rooms.length === 0 && <li className="p-4 text-subtle-foreground">Tidak ada percakapan.</li>}
-          {rooms.map((room) => (
-            <li key={room.id}>
-              <RoomItem room={room} active={room.id === activeId} onSelect={setActiveId} />
-            </li>
-          ))}
-        </ul>
+        <div className="min-h-0 flex-1 overflow-auto pb-3">
+          {isPending && <RoomListSkeleton />}
+
+          {isError && (
+            <div className="flex flex-col items-center gap-2 p-6 text-center text-muted-foreground">
+              <p>{error.message}</p>
+              <Button variant="outline" size="sm" onClick={() => refetch()}>
+                Coba lagi
+              </Button>
+            </div>
+          )}
+
+          {!isPending && !isError && (
+            <ul className="px-2">
+              {visible.length === 0 && (
+                <li className="p-4 text-subtle-foreground">
+                  {search ? 'Tidak ada percakapan.' : mode === 'support' ? 'Belum ada tiket support.' : 'Belum ada percakapan.'}
+                </li>
+              )}
+              {visible.map(({ room, summary }) => (
+                <li key={room.id}>
+                  <RoomItem room={summary} active={room.id === active?.id} onSelect={setActiveRoom} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </aside>
 
       {/* ---------- Thread ---------- */}
-      <main className="flex h-full min-h-0 min-w-0 flex-[999_1_560px] flex-col">
-        <div className="flex h-16 shrink-0 items-center gap-3 border-b border-border bg-background px-5">
-          <ChatAvatar initials={active.initials} color={avatarColor(active.id)} />
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <h2 className="text-[15px] font-semibold">{active.name}</h2>
-            <span className="text-xs text-muted-foreground">{active.online ? 'Online' : 'Offline'}</span>
-          </div>
-          <div className="ml-auto flex gap-1.5">
-            <Button variant="ghost" size="icon" aria-label="Cari di percakapan"><Icon icon={Search} /></Button>
-            <Button variant="ghost" size="icon" aria-label="Info room"><Icon icon={Info} /></Button>
-          </div>
-        </div>
-
-        <div aria-live="polite" className="flex min-h-0 flex-1 flex-col-reverse overflow-auto px-6 py-5">
-          <div className="flex flex-col gap-2.5">
-            <DateSeparator label="Hari ini" />
-            <MessageBubble time="10:30">Pagi! Desain halaman checkout sudah final?</MessageBubble>
-            <MessageBubble mine time="10:32" status="Dibaca">Hampir. Tinggal bagian ringkasan pesanan.</MessageBubble>
-            <MessageBubble time="10:35" replyTo="Hampir. Tinggal bagian ringkasan pesanan.">
-              Sip. Aku butuh untuk review jam 2.
-            </MessageBubble>
-            <MessageBubble mine time="10:40" status="Dibaca" file={{ name: 'checkout-v3.pdf', sizeLabel: 'PDF · 2,4 MB' }} />
-            <MessageBubble author="Dimas" authorColor={3} time="10:44">Contoh nama pengirim di grup.</MessageBubble>
-          </div>
-        </div>
-
-        <form className="shrink-0 border-t border-border bg-background px-5 pt-3 pb-4" onSubmit={(e) => e.preventDefault()}>
-          <div className="flex items-center gap-2 rounded-xl border border-input bg-background py-1.5 pr-1.5 pl-2 focus-within:border-ring">
-            <Button variant="ghost" size="icon" aria-label="Lampirkan file"><Icon icon={Paperclip} size="lg" /></Button>
-            <label htmlFor="message-input" className="sr-only">Tulis pesan</label>
-            <Input id="message-input" variant="bare" autoComplete="off" placeholder="Tulis pesan…" />
-            <Button type="submit">
-              Kirim <Icon icon={ArrowRight} size="sm" />
+      <main className={cn('h-full min-h-0 min-w-0 flex-1 flex-col', active ? 'flex' : 'hidden md:flex')}>
+        {active && me ? (
+          <Thread key={active.id} room={active} me={me} onBack={() => setActiveRoom(null)} />
+        ) : (
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center text-muted-foreground">
+            <span className="flex size-14 items-center justify-center rounded-2xl bg-accent text-primary">
+              <Icon icon={MessagesSquare} size="lg" />
+            </span>
+            <p className="font-display text-lg font-semibold text-foreground">
+              {mode === 'support' ? 'Butuh bantuan?' : 'Pilih percakapan'}
+            </p>
+            <p className="max-w-xs">
+              {mode === 'support'
+                ? 'Buat tiket support dan agen kami akan membalas di sini.'
+                : 'Pilih room di sebelah kiri, atau buat room baru.'}
+            </p>
+            <Button variant="outline" onClick={() => setNewOpen(true)} disabled={!meId}>
+              <Icon icon={Plus} size="sm" /> {mode === 'support' ? 'Buat tiket' : 'Room baru'}
             </Button>
           </div>
-          <p className="mt-1.5 text-xs text-subtle-foreground">Enter untuk kirim · Lampiran maks. 5 file, 10 MB per file</p>
-        </form>
+        )}
       </main>
+
+      {meId && (
+        <NewRoomDialog
+          open={newOpen}
+          onOpenChange={setNewOpen}
+          meId={meId}
+          types={types}
+          onCreated={(room) => {
+            if (mode !== 'support' && filter !== 'all' && filter !== room.type) setFilter('all');
+            setActiveRoom(room.id);
+          }}
+        />
+      )}
     </div>
   );
 }

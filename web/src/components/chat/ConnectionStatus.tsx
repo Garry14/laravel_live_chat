@@ -1,6 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
+import { useConnectionStatus } from '@/features/realtime/hooks';
 import { StatusPill } from './StatusPill';
 
 function subscribe(cb: () => void) {
@@ -12,8 +13,12 @@ function subscribe(cb: () => void) {
   };
 }
 
-/** Sementara memakai navigator.onLine. Nanti ganti dengan status koneksi Echo/Reverb. */
+/** Status koneksi Echo/Reverb + status internet browser. */
 export function ConnectionStatus() {
-  const online = useSyncExternalStore(subscribe, () => navigator.onLine, () => true);
-  return <StatusPill status={online ? 'online' : 'offline'} />;
+  const browserOnline = useSyncExternalStore(subscribe, () => navigator.onLine, () => true);
+  const ws = useConnectionStatus();
+
+  if (browserOnline && ws === 'connected') return <StatusPill status="online" />;
+  if (browserOnline && ws === 'connecting') return <StatusPill status="offline" label="Menyambung…" />;
+  return <StatusPill status="offline" />;
 }

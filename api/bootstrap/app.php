@@ -19,7 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         // Sanctum SPA: request dari domain frontend stateful memakai cookie session + CSRF.
-        $middleware->statefulApi();
+        // $middleware->statefulApi(); // Using bearer token
     })
     ->withExceptions(function (Exceptions $exceptions) {
         // Semua error di /api/* dikembalikan sebagai JSON.
